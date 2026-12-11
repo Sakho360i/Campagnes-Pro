@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: campagnes-pro
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /sante
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: campagnes-pro-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SEED_DEMO
+        value: "true"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+databases:
+  - name: campagnes-pro-db
+    plan: free
+    databaseName: campagnes

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campagnes Pro — Campagnes digitales de A à Z</title>
+<meta name="description" content="Nous concevons, lançons et pilotons vos campagnes digitales : WhatsApp, Facebook, Instagram, TikTok, SMS. Stratégie, création, diffusion et suivi des résultats.">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<header class="site-nav">
+  <div class="logo">Campagnes<span>Pro</span></div>
+  <nav>
+    <a href="#services">Services</a>
+    <a href="#methode">Méthode</a>
+    <a href="#marques">Marques</a>
+    <a href="#contact">Contact</a>
+    <a href="/app" class="btn sm">Espace client</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Des campagnes digitales construites de A à Z pour des marques qui comptent.</h1>
+  <p>Stratégie, création de contenus, diffusion sur WhatsApp, Facebook, Instagram, TikTok et SMS, puis suivi précis des résultats — pour chaque marque de votre portefeuille.</p>
+  <div class="actions">
+    <a href="#contact" class="btn primary">Lancer ma campagne</a>
+    <a href="#services" class="btn">Voir nos services</a>
+  </div>
+  <div class="stats">
+    <div><b>6</b><span class="muted">canaux pilotés</span></div>
+    <div><b>360°</b><span class="muted">de la stratégie aux résultats</span></div>
+    <div><b>24 h</b><span class="muted">pour une première réponse</span></div>
+  </div>
+</section>
+
+<section class="section" id="services">
+  <h2>Nos services</h2>
+  <p class="lead">Une seule équipe pour toute la chaîne de valeur de vos campagnes.</p>
+  <div class="grid g3">
+    <div class="card service"><div class="icon">🎯</div><h3>Stratégie de campagne</h3><p class="muted">Objectifs, cibles, messages clés, calendrier et répartition du budget par canal.</p></div>
+    <div class="card service"><div class="icon">✍️</div><h3>Création de contenus</h3><p class="muted">Textes, visuels et scripts vidéo adaptés à chaque réseau, en français et en langues locales.</p></div>
+    <div class="card service"><div class="icon">💬</div><h3>Marketing WhatsApp &amp; SMS</h3><p class="muted">Listes de diffusion, catalogues, statuts et campagnes SMS ciblées pour vendre en direct.</p></div>
+    <div class="card service"><div class="icon">📱</div><h3>Réseaux sociaux</h3><p class="muted">Facebook, Instagram et TikTok : publication, sponsorisation et animation de communauté.</p></div>
+    <div class="card service"><div class="icon">📊</div><h3>Suivi des performances</h3><p class="muted">Tableaux de bord clairs : portée, clics, conversions, coût par résultat, par marque et par canal.</p></div>
+    <div class="card service"><div class="icon">🏷️</div><h3>Gestion multi-marques</h3><p class="muted">Pilotez tout un portefeuille de marques avec une identité et un budget propres à chacune.</p></div>
+  </div>
+</section>
+
+<section class="section" id="methode" style="background:#fff">
+  <h2>Notre méthode</h2>
+  <p class="lead">Quatre étapes, du brief au bilan.</p>
+  <div class="grid g4 steps">
+    <div class="card"><h3>Brief</h3><p class="muted">Nous écoutons vos objectifs, votre marché et vos contraintes.</p></div>
+    <div class="card"><h3>Plan</h3><p class="muted">Stratégie, calendrier, canaux et budget validés ensemble.</p></div>
+    <div class="card"><h3>Lancement</h3><p class="muted">Création des contenus et diffusion sur chaque canal.</p></div>
+    <div class="card"><h3>Optimisation</h3><p class="muted">Mesure en continu, ajustements et rapport de résultats.</p></div>
+  </div>
+</section>
+
+<section class="section" id="marques">
+  <h2>Ils nous font confiance</h2>
+  <p class="lead">Des marques de santé, de grande consommation et de décoration.</p>
+  <div class="brands-strip" id="brands"></div>
+</section>
+
+<section class="section" id="contact" style="background:#fff">
+  <div class="grid g2">
+    <div>
+      <h2>Parlons de votre prochaine campagne</h2>
+      <p class="lead">Décrivez votre besoin, nous vous recontactons sous 24 h avec une première proposition.</p>
+    </div>
+    <form class="card" id="leadForm" novalidate>
+      <div class="grid g2">
+        <div class="field"><label for="name">Nom complet *</label><input id="name" name="name" required></div>
+        <div class="field"><label for="company">Entreprise / marque</label><input id="company" name="company"></div>
+        <div class="field"><label for="email">E-mail</label><input id="email" name="email" type="email"></div>
+        <div class="field"><label for="phone">Téléphone / WhatsApp</label><input id="phone" name="phone" type="tel"></div>
+      </div>
+      <div class="field"><label for="service">Service souhaité</label>
+        <select id="service" name="service">
+          <option>Campagne complète (de A à Z)</option>
+          <option>Création de contenus</option>
+          <option>Marketing WhatsApp &amp; SMS</option>
+          <option>Gestion des réseaux sociaux</option>
+          <option>Suivi des performances</option>
+        </select>
+      </div>
+      <div class="field"><label for="message">Votre projet</label><textarea id="message" name="message"></textarea></div>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn primary" type="submit">Envoyer ma demande</button>
+      <div class="form-msg" id="formMsg" role="status"></div>
+    </form>
+  </div>
+</section>
+
+<footer class="site">© <span id="year"></span> Campagnes Pro — Dakar, Sénégal · <a href="/app">Espace client</a></footer>
+<script src="/js/site.js"></script>
+</body>
+</html>
