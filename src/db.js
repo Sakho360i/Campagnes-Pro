@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS campaigns (
   end_date DATE,
   status TEXT NOT NULL DEFAULT 'brouillon',
   notes TEXT,
+  demo BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -129,8 +130,8 @@ async function seedDemo() {
   const cids = [];
   for (const c of campaigns) {
     const r = await query(
-      `INSERT INTO campaigns (brand_id, name, objective, channels, target_audience, budget, start_date, end_date, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, c);
+      `INSERT INTO campaigns (brand_id, name, objective, channels, target_audience, budget, start_date, end_date, status, demo)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true) RETURNING id`, c);
     cids.push(r.rows[0].id);
   }
 
@@ -152,9 +153,25 @@ async function seedDemo() {
   console.log('🌱 Données de démonstration créées (Valda, Yotox, Déco Maison).');
 }
 
+// Campagnes de démonstration (performances aléatoires) : marquées `demo` pour ne jamais partir dans Salesforce.
+// Bases créées avant cette colonne : on marque une seule fois les 3 campagnes du jeu de démonstration, reconnues
+// à leur nom et à leur date (créées dans la minute qui suit les premières marques). Pour en garder une comme réelle :
+//   UPDATE campaigns SET demo = false WHERE id = <id>;
+const DEMO_CAMPAIGNS = ['Saison froide — Valda', 'Lancement Yotox', 'Fêtes de fin d’année — Déco'];
+async function markDemoCampaigns() {
+  const has = await query(`SELECT 1 FROM information_schema.columns
+    WHERE table_schema = current_schema() AND table_name = 'campaigns' AND column_name = 'demo'`);
+  if (has.rowCount) return;
+  await query('ALTER TABLE campaigns ADD COLUMN demo BOOLEAN NOT NULL DEFAULT false');
+  const r = await query(`UPDATE campaigns SET demo = true WHERE name = ANY($1)
+    AND created_at <= (SELECT MIN(created_at) FROM brands) + interval '1 minute'`, [DEMO_CAMPAIGNS]);
+  if (r.rowCount) console.log(`🏷️  ${r.rowCount} campagne(s) de démonstration marquée(s) : elles ne partiront pas dans Salesforce.`);
+}
+
 async function migrate() {
   if (SCHEMA_NAME) await query(`CREATE SCHEMA IF NOT EXISTS ${SCHEMA_NAME}`);
   await query(SCHEMA);
+  await markDemoCampaigns();
 
   const email = (process.env.ADMIN_EMAIL || 'admin@campagnes.local').toLowerCase();
   const password = process.env.ADMIN_PASSWORD || 'ChangezMoi123!';

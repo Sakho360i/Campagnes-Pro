@@ -4,6 +4,12 @@ const { query } = require('../db');
 const { login, changePassword, requireAuth } = require('../auth');
 const { generate } = require('../contentGenerator');
 const salesforce = require('../sync');
+// Met des données en file pour Salesforce après la réponse (sans effet si la synchro est désactivée).
+const toSalesforce = (...items) => {
+  if (!salesforce.enabled) return;
+  Promise.all(items.filter(([, id]) => Number.isInteger(id)).map(([kind, id]) => salesforce.enqueue(kind, id)))
+    .then(() => salesforce.kick());
+};
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -35,7 +41,7 @@ router.post('/public/leads', leadLimiter, wrap(async (req, res) => {
   const { rows } = await query('INSERT INTO leads (name, company, email, phone, service, message) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
     [name, str(b.company, 120), str(b.email, 160), str(b.phone, 40), str(b.service, 80), str(b.message, 2000)]);
   res.status(201).json({ ok: true });
-  if (salesforce.enabled) salesforce.enqueue(rows[0].id).then(() => salesforce.kick());
+  toSalesforce(['lead', rows[0].id]);
 }));
 
 router.get('/public/brands', wrap(async (req, res) => {
@@ -67,6 +73,7 @@ router.post('/brands', wrap(async (req, res) => {
     'INSERT INTO brands (name, sector, color, description, website) VALUES ($1,$2,$3,$4,$5) RETURNING *',
     [str(b.name, 120), str(b.sector, 120), /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#1f6feb', str(b.description, 1000), str(b.website, 300)]);
   res.status(201).json(rows[0]);
+  toSalesforce(['brand', rows[0].id]);
 }));
 router.put('/brands/:id', wrap(async (req, res) => {
   const b = req.body || {};
@@ -76,6 +83,7 @@ router.put('/brands/:id', wrap(async (req, res) => {
     [str(b.name, 120), str(b.sector, 120), /^#[0-9a-f]{6}$/i.test(b.color) ? b.color : '#1f6feb', str(b.description, 1000), str(b.website, 300), toInt(req.params.id)]);
   if (!rows[0]) return res.status(404).json({ error: 'Marque introuvable.' });
   res.json(rows[0]);
+  toSalesforce(['brand', rows[0].id]);
 }));
 router.delete('/brands/:id', wrap(async (req, res) => {
   await query('DELETE FROM brands WHERE id=$1', [toInt(req.params.id)]);
@@ -123,6 +131,7 @@ router.post('/campaigns', wrap(async (req, res) => {
     `INSERT INTO campaigns (brand_id, name, objective, channels, target_audience, budget, start_date, end_date, status, notes)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`, f);
   res.status(201).json(rows[0]);
+  toSalesforce(['brand', f[0]], ['campaign', rows[0].id]);
 }));
 router.put('/campaigns/:id', wrap(async (req, res) => {
   const f = campaignFields(req.body || {});
@@ -133,6 +142,7 @@ router.put('/campaigns/:id', wrap(async (req, res) => {
      start_date=$7, end_date=$8, status=$9, notes=$10 WHERE id=$11`, [...f, toInt(req.params.id)]);
   if (!rowCount) return res.status(404).json({ error: 'Campagne introuvable.' });
   res.json({ ok: true });
+  toSalesforce(['brand', f[0]], ['campaign', toInt(req.params.id)]);
 }));
 router.delete('/campaigns/:id', wrap(async (req, res) => {
   await query('DELETE FROM campaigns WHERE id=$1', [toInt(req.params.id)]);
@@ -155,10 +165,12 @@ router.post('/campaigns/:id/metrics', wrap(async (req, res) => {
     `INSERT INTO metrics (campaign_id, date, channel, impressions, clicks, conversions, spend)
      VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`, [toInt(req.params.id), date, b.channel, ...vals, Math.max(0, toNum(b.spend))]);
   res.status(201).json(rows[0]);
+  toSalesforce(['campaign', toInt(req.params.id)]);
 }));
 router.delete('/metrics/:id', wrap(async (req, res) => {
-  await query('DELETE FROM metrics WHERE id=$1', [toInt(req.params.id)]);
+  const { rows } = await query('DELETE FROM metrics WHERE id=$1 RETURNING campaign_id', [toInt(req.params.id)]);
   res.json({ ok: true });
+  if (rows[0]) toSalesforce(['campaign', rows[0].campaign_id]);
 }));
 
 // Tableau de bord
@@ -255,14 +267,14 @@ router.patch('/leads/:id', wrap(async (req, res) => {
   if (!status) return res.status(400).json({ error: 'Statut invalide.' });
   const r = await query('UPDATE leads SET status=$1 WHERE id=$2', [status, toInt(req.params.id)]);
   res.json({ ok: true });
-  if (r.rowCount && salesforce.enabled) salesforce.enqueue(toInt(req.params.id)).then(() => salesforce.kick());
+  if (r.rowCount) toSalesforce(['lead', toInt(req.params.id)]);
 }));
 router.delete('/leads/:id', wrap(async (req, res) => {
   await query('DELETE FROM leads WHERE id=$1', [toInt(req.params.id)]);
   res.json({ ok: true });
 }));
 
-// Synchronisation Salesforce : état de la file, premier envoi de tous les prospects, relance des bloqués.
+// Synchronisation Salesforce : état de la file, premier envoi (marques, campagnes hors démo, prospects), relance des bloqués.
 router.get('/salesforce', wrap(async (req, res) => res.json(await salesforce.status())));
 router.post('/salesforce/sync-all', wrap(async (req, res) => {
   if (!salesforce.enabled) return res.status(409).json({ error: 'Synchronisation Salesforce désactivée (SALESFORCE_BRIDGE_URL manquant).' });
