@@ -21,6 +21,10 @@ services:
         value: "true"
       - key: ANTHROPIC_API_KEY
         sync: false
+      - key: SALESFORCE_BRIDGE_URL
+        sync: false
+      - key: SALESFORCE_BRIDGE_KEY
+        sync: false
 
 databases:
   - name: campagnes-pro-db

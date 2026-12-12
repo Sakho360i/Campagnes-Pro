@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const { query } = require('../db');
 const { login, changePassword, requireAuth } = require('../auth');
 const { generate } = require('../contentGenerator');
+const salesforce = require('../sync');
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -31,9 +32,10 @@ router.post('/public/leads', leadLimiter, wrap(async (req, res) => {
   if (!name || (!str(b.email) && !str(b.phone))) {
     return res.status(400).json({ error: 'Merci d’indiquer votre nom et un e-mail ou un téléphone.' });
   }
-  await query('INSERT INTO leads (name, company, email, phone, service, message) VALUES ($1,$2,$3,$4,$5,$6)',
+  const { rows } = await query('INSERT INTO leads (name, company, email, phone, service, message) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
     [name, str(b.company, 120), str(b.email, 160), str(b.phone, 40), str(b.service, 80), str(b.message, 2000)]);
   res.status(201).json({ ok: true });
+  if (salesforce.enabled) salesforce.enqueue(rows[0].id).then(() => salesforce.kick());
 }));
 
 router.get('/public/brands', wrap(async (req, res) => {
@@ -251,12 +253,24 @@ router.get('/leads', wrap(async (req, res) => {
 router.patch('/leads/:id', wrap(async (req, res) => {
   const status = ['nouveau', 'contacte', 'en_negociation', 'gagne', 'perdu'].includes(req.body?.status) ? req.body.status : null;
   if (!status) return res.status(400).json({ error: 'Statut invalide.' });
-  await query('UPDATE leads SET status=$1 WHERE id=$2', [status, toInt(req.params.id)]);
+  const r = await query('UPDATE leads SET status=$1 WHERE id=$2', [status, toInt(req.params.id)]);
   res.json({ ok: true });
+  if (r.rowCount && salesforce.enabled) salesforce.enqueue(toInt(req.params.id)).then(() => salesforce.kick());
 }));
 router.delete('/leads/:id', wrap(async (req, res) => {
   await query('DELETE FROM leads WHERE id=$1', [toInt(req.params.id)]);
   res.json({ ok: true });
+}));
+
+// Synchronisation Salesforce : état de la file, premier envoi de tous les prospects, relance des bloqués.
+router.get('/salesforce', wrap(async (req, res) => res.json(await salesforce.status())));
+router.post('/salesforce/sync-all', wrap(async (req, res) => {
+  if (!salesforce.enabled) return res.status(409).json({ error: 'Synchronisation Salesforce désactivée (SALESFORCE_BRIDGE_URL manquant).' });
+  res.json({ queued: await salesforce.enqueueAll() });
+}));
+router.post('/salesforce/retry', wrap(async (req, res) => {
+  if (!salesforce.enabled) return res.status(409).json({ error: 'Synchronisation Salesforce désactivée (SALESFORCE_BRIDGE_URL manquant).' });
+  res.json({ retried: await salesforce.retryBlocked() });
 }));
 
 module.exports = router;
