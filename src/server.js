@@ -36,6 +36,13 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
+if (process.env.SALESFORCE_BRIDGE_URL && (process.env.SALESFORCE_BRIDGE_KEY || '').length < 16) {
+  console.error('❌ SALESFORCE_BRIDGE_KEY (16 caractères minimum) est obligatoire quand SALESFORCE_BRIDGE_URL est renseignée.');
+  process.exit(1);
+}
+const salesforce = require('./sync');
+
 migrate()
-  .then(() => app.listen(PORT, () => console.log(`🚀 Campagnes Pro en ligne sur http://localhost:${PORT}`)))
+  .then(() => salesforce.init())
+  .then(() => app.listen(PORT, () => console.log(`🚀 Campagnes Pro en ligne sur http://localhost:${PORT} (Salesforce : ${salesforce.enabled ? 'synchro active' : 'désactivée'})`)))
   .catch((e) => { console.error('Échec de l’initialisation de la base :', e); process.exit(1); });

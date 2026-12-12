@@ -86,3 +86,24 @@ render.yaml              déploiement Render
 - Import automatique des statistiques Meta Ads / TikTok Ads
 - Envoi direct WhatsApp Business API / SMS depuis la bibliothèque
 - Rapports PDF par campagne à envoyer aux clients
+
+## Synchronisation Salesforce (facultative)
+Chaque demande du site vitrine part dans Salesforce comme **Lead**, via le service `salesforce-bridge`.
+Renseignez `SALESFORCE_BRIDGE_URL` (adresse du pont) et `SALESFORCE_BRIDGE_KEY` (la clé `campagnes-pro` de
+son `BRIDGE_KEYS`). Sans ces deux variables, rien n'est envoyé.
+
+- **Quand :** à la création du prospect (en quelques secondes) et à chaque changement de statut. Le même prospect
+  met à jour le même Lead (clé : l'id Campagnes Pro), jamais de doublon.
+- **Boîte d'envoi :** la table `salesforce_sync`. Si le pont ou Salesforce est indisponible, le visiteur ne voit
+  rien, le prospect est enregistré, et l'envoi est réessayé (30 s, 1 min, 2 min… jusqu'à 6 h).
+- **Suivi (connecté) :**
+  - `GET /api/salesforce` : en attente, bloqués, dernières erreurs ;
+  - `POST /api/salesforce/sync-all` : premier branchement, envoie tous les prospects existants ;
+  - `POST /api/salesforce/retry` : renvoie les prospects bloqués (par ex. doublon fusionné dans Salesforce).
+- Supprimer un prospect ici ne le supprime pas dans Salesforce.
+
+## Tests
+```bash
+npm test
+```
+Les tests lancent l'API réelle sur une base PostgreSQL embarquée (PGlite, en mémoire) : aucune base à installer.
