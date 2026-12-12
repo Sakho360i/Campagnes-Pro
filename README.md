@@ -88,19 +88,30 @@ render.yaml              déploiement Render
 - Rapports PDF par campagne à envoyer aux clients
 
 ## Synchronisation Salesforce (facultative)
-Chaque demande du site vitrine part dans Salesforce comme **Lead**, via le service `salesforce-bridge`.
-Renseignez `SALESFORCE_BRIDGE_URL` (adresse du pont) et `SALESFORCE_BRIDGE_KEY` (la clé `campagnes-pro` de
-son `BRIDGE_KEYS`). Sans ces deux variables, rien n'est envoyé.
+Les marques, les campagnes et les demandes du site vitrine partent dans Salesforce via le service
+`salesforce-bridge`. Renseignez `SALESFORCE_BRIDGE_URL` (adresse du pont) et `SALESFORCE_BRIDGE_KEY` (la clé
+`campagnes-pro` de son `BRIDGE_KEYS`). Sans ces deux variables, rien n'est envoyé.
 
-- **Quand :** à la création du prospect (en quelques secondes) et à chaque changement de statut. Le même prospect
-  met à jour le même Lead (clé : l'id Campagnes Pro), jamais de doublon.
-- **Boîte d'envoi :** la table `salesforce_sync`. Si le pont ou Salesforce est indisponible, le visiteur ne voit
-  rien, le prospect est enregistré, et l'envoi est réessayé (30 s, 1 min, 2 min… jusqu'à 6 h).
+| Ici | Dans Salesforce | Envoyé quand |
+|---|---|---|
+| Marque | Compte, type « Marque cliente » | création, modification |
+| Campagne | Campagne liée à sa marque : statut, objectif, canaux, public, budget, dates, notes | création, modification |
+| Performances | Totaux sur la campagne : impressions, clics, conversions ; dépenses → « Coût réel » | ajout ou suppression d'une ligne |
+| Prospect | Lead | création, changement de statut |
+
+- **Toujours la même fiche :** chaque donnée met à jour la même fiche Salesforce (clé : l'id Campagnes Pro).
+- **Campagnes de démonstration :** marquées `demo` et jamais envoyées, car leurs performances sont aléatoires.
+  Sur une base existante, les 3 campagnes du jeu de démonstration sont marquées une fois au démarrage. Pour en
+  garder une comme réelle : `UPDATE campaigns SET demo = false WHERE id = <id>;`
+- **Dépenses :** le « Coût réel » est la somme saisie ici, pas un montant rapproché du relevé bancaire ou mobile money.
+- **Boîte d'envoi :** la table `salesforce_outbox` (elle remplace `salesforce_sync`, reprise automatiquement).
+  Si le pont ou Salesforce est indisponible, l'envoi est réessayé (30 s, 1 min, 2 min… jusqu'à 6 h).
+  Les marques partent avant leurs campagnes.
 - **Suivi (connecté) :**
   - `GET /api/salesforce` : en attente, bloqués, dernières erreurs ;
-  - `POST /api/salesforce/sync-all` : premier branchement, envoie tous les prospects existants ;
-  - `POST /api/salesforce/retry` : renvoie les prospects bloqués (par ex. doublon fusionné dans Salesforce).
-- Supprimer un prospect ici ne le supprime pas dans Salesforce.
+  - `POST /api/salesforce/sync-all` : premier branchement, envoie marques, campagnes (hors démo) et prospects ;
+  - `POST /api/salesforce/retry` : renvoie les éléments bloqués.
+- Supprimer une donnée ici ne la supprime pas dans Salesforce.
 
 ## Tests
 ```bash

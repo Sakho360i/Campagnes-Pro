@@ -12,7 +12,7 @@ async function startApp({ fetchImpl, now, url = 'https://pont.test', key = 'cle-
   const pg = new PGlite();
   const query = async (text, params) => {
     const r = await pg.query(text, params);
-    return { rows: r.rows, rowCount: r.affectedRows ?? r.rows.length };
+    return { rows: r.rows, rowCount: r.affectedRows || r.rows.length };
   };
   // Schéma réel de l'application (sans le compte admin ni les données de démonstration).
   const dbSource = require('fs').readFileSync(path.join(__dirname, '..', 'src', 'db.js'), 'utf8');
